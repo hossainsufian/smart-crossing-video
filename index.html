@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart AI Zebra Crossing · Project Video</title>
+<meta name="robots" content="noindex">
+<style>
+  :root { --bg:#070b16; --panel:#0f1627; --border:#263352; --text:#ecf1fa; --muted:#8b98b6; --cyan:#22d3ee; --red:#ef4444; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; min-height:100%; }
+  body {
+    font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif; color:var(--text);
+    background: radial-gradient(900px 600px at 15% -10%, #0c2c48 0%, transparent 70%),
+                radial-gradient(800px 600px at 95% 110%, #2a1748 0%, transparent 70%), var(--bg);
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .wrap { width:100%; max-width:1100px; }
+  .brand { display:flex; align-items:center; gap:14px; margin-bottom:22px; justify-content:center; }
+  .logo { width:52px; height:52px; border-radius:14px; background:linear-gradient(#0891b2,#0e7490); display:grid; place-items:center; }
+  .logo svg { width:32px; height:32px; }
+  h1 { font-size:26px; margin:0; letter-spacing:.3px; }
+  .sub { color:var(--muted); font-size:15px; margin-top:3px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:20px; padding:36px; }
+  .lock { max-width:440px; margin:0 auto; text-align:center; }
+  .lock h2 { margin:6px 0 8px; font-size:22px; }
+  .lock p { color:var(--muted); margin:0 0 22px; font-size:15px; }
+  form { display:flex; gap:10px; }
+  input {
+    flex:1; font:inherit; font-size:16px; padding:13px 16px; border-radius:12px; color:var(--text);
+    background:#151e34; border:1px solid var(--border); outline:none;
+  }
+  input:focus { border-color:var(--cyan); box-shadow:0 0 0 3px rgba(34,211,238,.18); }
+  button {
+    font:inherit; font-weight:700; font-size:16px; padding:13px 22px; border-radius:12px; border:0; cursor:pointer;
+    background:var(--cyan); color:#04202a;
+  }
+  button:disabled { opacity:.6; cursor:wait; }
+  .msg { min-height:22px; margin-top:14px; font-size:14px; color:var(--muted); }
+  .msg.err { color:var(--red); }
+  .bar { height:6px; background:#151e34; border-radius:4px; overflow:hidden; margin-top:12px; display:none; }
+  .bar i { display:block; height:100%; width:0; background:var(--cyan); transition:width .2s; }
+  video { width:100%; border-radius:14px; display:block; background:#000; }
+  .player { display:none; padding:14px; }
+  .note { color:var(--muted); font-size:13px; text-align:center; margin-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 32 32" fill="#f0fdff"><circle cx="16" cy="6" r="2.4"/><path d="M9 11h14l1 3H8zM7 16h18l1 3H6zM5 21h22l1 3H4z"/></svg></div>
+    <div><h1>Smart AI Zebra Crossing</h1><div class="sub">School software project video</div></div>
+  </div>
+
+  <div class="card" id="lockCard">
+    <div class="lock">
+      <h2>🔒 This video is password protected</h2>
+      <p>Enter the password to watch the project video.</p>
+      <form id="f">
+        <input id="pw" type="password" placeholder="Password" autocomplete="current-password" autofocus required>
+        <button id="go" type="submit">Watch</button>
+      </form>
+      <div class="bar" id="bar"><i id="barFill"></i></div>
+      <div class="msg" id="msg"></div>
+    </div>
+  </div>
+
+  <div class="card player" id="player">
+    <video id="v" controls playsinline></video>
+  </div>
+  <div class="note">The video file is encrypted. It can only be played with the right password.</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let encrypted = null;
+
+async function download() {
+  if (encrypted) return encrypted;
+  const res = await fetch("video.enc");
+  if (!res.ok) throw new Error("download failed");
+  const total = +res.headers.get("Content-Length") || 53234340;
+  const reader = res.body.getReader();
+  const parts = []; let got = 0;
+  $("bar").style.display = "block";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value); got += value.length;
+    $("barFill").style.width = Math.min(100, got / total * 100) + "%";
+    $("msg").textContent = `Loading video… ${Math.round(got / 1048576)} / ${Math.round(total / 1048576)} MB`;
+  }
+  const buf = new Uint8Array(got); let o = 0;
+  for (const p of parts) { buf.set(p, o); o += p.length; }
+  return (encrypted = buf);
+}
+
+$("f").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("msg"); msg.className = "msg"; $("go").disabled = true;
+  try {
+    const data = await download();
+    msg.textContent = "Unlocking…";
+    const salt = data.slice(0, 16), iv = data.slice(16, 28), body = data.subarray(28);
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode($("pw").value), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: 250000, hash: "SHA-256" },
+                                              base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    let plain;
+    try { plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, body); }
+    catch { msg.className = "msg err"; msg.textContent = "Wrong password. Try again."; $("pw").select(); return; }
+    $("v").src = URL.createObjectURL(new Blob([plain], { type: "video/mp4" }));
+    $("lockCard").style.display = "none";
+    $("player").style.display = "block";
+    $("v").play().catch(() => {});
+  } catch (err) {
+    msg.className = "msg err"; msg.textContent = "Could not load the video. Check your internet and try again.";
+  } finally { $("go").disabled = false; }
+});
+</script>
+</body>
+</html>
