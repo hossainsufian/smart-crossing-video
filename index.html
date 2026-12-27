@@ -86,8 +86,30 @@
   .now { display:flex; align-items:center; gap:10px; font-size:14px; color:var(--muted); }
   .now b { color:var(--text); }
   .keys { font-size:12px; color:var(--dim); }
+  .sos { display:flex; align-items:center; gap:8px; border:0; border-radius:12px; padding:9px 14px; font-weight:800; font-size:14px;
+         background:linear-gradient(#ef4444,#b91c1c); color:#fff; box-shadow:0 0 0 0 rgba(239,68,68,.6); animation:sospulse 2.2s infinite; white-space:nowrap; }
+  .sos span { background:#fff; color:#b91c1c; border-radius:7px; padding:2px 6px; font-size:12px; }
+  @keyframes sospulse { 70% { box-shadow:0 0 0 12px rgba(239,68,68,0); } 100% { box-shadow:0 0 0 0 rgba(239,68,68,0); } }
+  .modal { position:fixed; inset:0; background:rgba(5,6,12,.78); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; z-index:50; padding:20px; }
+  .modal.show { display:flex; }
+  .sosbox { width:100%; max-width:520px; background:#1a0a0f; border:2px solid var(--red); border-radius:22px; padding:28px; text-align:center;
+            box-shadow:0 0 60px rgba(239,68,68,.35); }
+  .sosbox.flash { animation:flash 1s infinite; }
+  @keyframes flash { 50% { border-color:#ffb4b4; box-shadow:0 0 90px rgba(239,68,68,.6); } }
+  .sosbox h2 { margin:6px 0 6px; font-size:26px; }
+  .sosbox p { color:#e9c3c3; margin:0 0 18px; }
+  .count { font-size:84px; font-weight:900; color:var(--red); line-height:1; margin:8px 0 18px; font-variant-numeric:tabular-nums; }
+  .row { display:flex; align-items:center; gap:12px; text-align:left; background:#250e14; border-radius:12px; padding:12px 14px; margin:8px 0; }
+  .row .st { margin-left:auto; font-weight:800; font-size:14px; }
+  .row .st.wait { color:var(--amber); } .row .st.ok { color:var(--green); }
+  .simtag { display:inline-block; font-size:12px; font-weight:800; color:#ffd89a; background:#3c2406; border:1px solid var(--amber); border-radius:99px; padding:4px 10px; margin-bottom:6px; }
+  .mbtns { display:flex; gap:10px; justify-content:center; margin-top:18px; flex-wrap:wrap; }
+  .mbtns button { border-radius:12px; padding:12px 18px; font-weight:700; border:1px solid var(--border); background:var(--panel2); }
+  .mbtns .danger { background:var(--red); border:0; color:#fff; }
+  .note2 { font-size:12px; color:#b48c8c; margin-top:14px; }
   @media (max-width: 900px) {
-    header .sub, .keys, header .pill.hide-sm { display:none; }
+    header .sub, .keys, header .pill.hide-sm, #modePill, .sos .lbl { display:none; }
+    header { gap:10px; padding:12px 14px; }
     .main { flex-direction:column; }
     nav { width:auto; border-right:0; border-bottom:1px solid var(--border); display:flex; gap:6px; overflow-x:auto; padding:10px; }
     nav .title { display:none; }
@@ -129,6 +151,7 @@
     <div class="spacer"></div>
     <div class="pill hide-sm"><span class="dot"></span>SYSTEM ONLINE</div>
     <div class="pill" id="modePill">Intro</div>
+    <button class="sos" id="sosBtn" title="Emergency button (E)"><span>SOS</span><b class="lbl">Emergency</b></button>
   </header>
   <div class="main">
     <nav id="nav"><div class="title">MODES</div></nav>
@@ -153,9 +176,13 @@
         <button class="cbtn" id="fs" title="Full screen (f)">⛶</button>
       </div>
       <div class="now"><span>Now showing:</span> <b id="nowName">Intro</b><span class="spacer"></span>
-        <span class="keys">Space play/pause · ← → 5 s · 1–8 modes · F full screen</span></div>
+        <span class="keys">Space play/pause · ← → 5 s · 1–9 modes · E emergency · F full screen</span></div>
     </div>
   </div>
+</div>
+
+<div class="modal" id="sosModal">
+  <div class="sosbox" id="sosBox"></div>
 </div>
 
 <script>
@@ -164,12 +191,13 @@ const $ = id => document.getElementById(id);
 const MODES = [
   { t: 0,     name: "Intro",          ic: "✦",  col: "#22d3ee" },
   { t: 8.5,   name: "The idea",       ic: "💡", col: "#f59e0b" },
-  { t: 29.3,  name: "How it works",   ic: "⚙",  col: "#a78bfa" },
-  { t: 50.8,  name: "Real street",    ic: "📹", col: "#22c55e" },
-  { t: 96.9,  name: "Simulation",     ic: "🚶", col: "#a78bfa" },
-  { t: 136.6, name: "Danger avoided", ic: "⚠",  col: "#ef4444" },
-  { t: 157.2, name: "Test results",   ic: "✓",  col: "#22d3ee" },
-  { t: 180.3, name: "Thank you",      ic: "★",  col: "#f59e0b" },
+  { t: 31.3,  name: "How it works",   ic: "⚙",  col: "#a78bfa" },
+  { t: 52.8,  name: "Real street",    ic: "📹", col: "#22c55e" },
+  { t: 98.9,  name: "Simulation",     ic: "🚶", col: "#a78bfa" },
+  { t: 138.6, name: "Danger avoided", ic: "⚠",  col: "#f59e0b" },
+  { t: 159.2, name: "Emergency",      ic: "🚑", col: "#ef4444" },
+  { t: 210.6, name: "Test results",   ic: "✓",  col: "#22d3ee" },
+  { t: 234.9, name: "Thank you",      ic: "★",  col: "#f59e0b" },
 ];
 const SAVE_KEY = "smart-crossing-pos";
 const v = $("v");
@@ -181,7 +209,7 @@ async function download() {
   if (encrypted) return encrypted;
   const res = await fetch("video.enc");
   if (!res.ok) throw new Error("download failed");
-  const total = +res.headers.get("Content-Length") || 55704542;
+  const total = +res.headers.get("Content-Length") || 70000000;
   const reader = res.body.getReader();
   const parts = []; let got = 0;
   $("bar").style.display = "block";
@@ -262,6 +290,7 @@ function startApp() {
   $("bigplay").onclick = toggle; $("play").onclick = toggle;
   $("prev").onclick = () => { const k = modeAt(v.currentTime); seek(MODES[(v.currentTime - MODES[k].t > 2 || k === 0) ? k : k - 1].t, true); };
   $("next").onclick = () => { const k = modeAt(v.currentTime); if (k + 1 < MODES.length) seek(MODES[k + 1].t, true); };
+  $("sosBtn").onclick = openSOS;
   $("mute").onclick = () => { v.muted = !v.muted; $("mute").textContent = v.muted ? "🔇" : "🔊"; };
   $("fs").onclick = () => { const el = document.querySelector(".screen"); document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen?.(); };
 
@@ -285,10 +314,65 @@ function startApp() {
     else if (e.key === "ArrowLeft") seek(v.currentTime - 5);
     else if (e.key === "f") $("fs").click();
     else if (e.key === "m") $("mute").click();
-    else if (/^[1-8]$/.test(e.key)) seek(MODES[+e.key - 1].t, true);
+    else if (/^[1-9]$/.test(e.key) && MODES[+e.key - 1]) seek(MODES[+e.key - 1].t, true);
+    else if (e.key === "e") openSOS();
   });
   setInterval(() => { if (!v.paused) localStorage.setItem(SAVE_KEY, v.currentTime); }, 2000);
 }
+
+/* ---------- SOS / emergency button (simulation: no real call is ever made) ---------- */
+let sosTimer = null, sirenCtx = null;
+function siren(on) {
+  if (!on) { if (sirenCtx) { sirenCtx.close(); sirenCtx = null; } return; }
+  try {
+    sirenCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = sirenCtx.createOscillator(), g = sirenCtx.createGain();
+    o.type = "sawtooth"; g.gain.value = 0.05; o.connect(g).connect(sirenCtx.destination);
+    const t0 = sirenCtx.currentTime;
+    for (let k = 0; k < 8; k++) { o.frequency.setValueAtTime(950, t0 + k * 0.8); o.frequency.setValueAtTime(700, t0 + k * 0.8 + 0.4); }
+    g.gain.setValueAtTime(0.05, t0 + 6.2); g.gain.linearRampToValueAtTime(0, t0 + 6.5);
+    o.start(); o.stop(t0 + 6.6);
+  } catch (e) {}
+}
+function openSOS() {
+  if (!v.paused) v.pause();
+  let n = 5;
+  const box = $("sosBox");
+  box.className = "sosbox";
+  const draw = () => box.innerHTML = `
+    <div class="simtag">SIMULATION</div>
+    <h2>🚨 Emergency button pressed</h2>
+    <p>Calling ambulance and police for the crossing in</p>
+    <div class="count">${n}</div>
+    <div class="mbtns"><button id="sosCancel">Cancel – it was a mistake</button><button class="danger" id="sosNow">Call now</button></div>
+    <div class="note2">Like real emergency apps, a short countdown lets people cancel a button pressed by mistake.</div>`;
+  const bind = () => { $("sosCancel").onclick = closeSOS; $("sosNow").onclick = () => { clearInterval(sosTimer); dispatch(); }; };
+  draw(); bind();
+  $("sosModal").classList.add("show");
+  clearInterval(sosTimer);
+  sosTimer = setInterval(() => { n--; if (n <= 0) { clearInterval(sosTimer); dispatch(); } else { draw(); bind(); } }, 1000);
+}
+function dispatch() {
+  const box = $("sosBox");
+  box.className = "sosbox flash";
+  const time = new Date().toLocaleTimeString();
+  box.innerHTML = `
+    <div class="simtag">SIMULATION · NO REAL CALL IS MADE</div>
+    <h2>🚑 Help is on the way</h2>
+    <p>All traffic lights at the crossing are now <b style="color:#ff8a8a">RED</b>.</p>
+    <div class="row">🚑 <b>Ambulance</b><span class="st wait" id="stA">calling…</span></div>
+    <div class="row">🚓 <b>Police</b><span class="st wait" id="stP">calling…</span></div>
+    <div class="row">📍 <span>Zebra crossing 1 · ${time}</span></div>
+    <div class="row">🔊 <span>“Emergency. Help is on the way. All traffic, please stop.”</span></div>
+    <div class="mbtns"><button id="sosWatch">▶ Watch the emergency demo</button><button class="danger" id="sosClose">Reset system</button></div>
+    <div class="note2">In the real system a person confirms before 999 is called, so a mistake can never send a false alarm.</div>`;
+  siren(true);
+  setTimeout(() => { const a = $("stA"); if (a) { a.className = "st ok"; a.textContent = "✓ notified"; } }, 1600);
+  setTimeout(() => { const p = $("stP"); if (p) { p.className = "st ok"; p.textContent = "✓ notified"; } }, 2300);
+  $("sosClose").onclick = closeSOS;
+  $("sosWatch").onclick = () => { closeSOS(); seek(MODES.find(m => m.name === "Emergency").t, true); };
+}
+function closeSOS() { clearInterval(sosTimer); siren(false); $("sosModal").classList.remove("show"); }
 
 function toggle() { v.paused ? v.play() : v.pause(); }
 function seek(t, play) { v.currentTime = Math.min(Math.max(0, t), v.duration || t); update(); if (play) v.play().catch(() => {}); }
